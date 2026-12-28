@@ -587,7 +587,7 @@ function genDespues(){const n=1+R(17);
 function genGlobosNum(){const n=num20();const opts=numOpts(n,1,20,5);
   return {say:[[`¡Explota el globo del ${NUM_ES[n]}!`]],cap:`Explota el globo del ${n}`,balloons:true,opts:opts.map(numOpt),answer:String(n),label:`Globo del ${n}`,
     wrongSay:v=>`Ese es el ${NUM_ES[+v]}.`}}
-function genTrazaNum(){const n=num20();
+function genTrazaNum(){const n=(G&&G.opts&&G.opts.num)||num20();
   return {say:[[`Mira cómo se escribe el ${NUM_ES[n]}.`]],cap:`Escribe el ${n}`,trace:String(n),answer:'ok',label:`Escribir el ${n}`,after:[[`¡El ${NUM_ES[n]}!`]],afterHtml:String(n)}}
 
 function genLetra(){const L=pick(LETTERS);const w=WORDS[L][0];
@@ -611,7 +611,7 @@ function genVocales(){const it=pick(START_WORDS.filter(x=>VOWELS.includes(x.L)))
 function genGlobosLet(){const L=pick(LETTERS);const opts=shuffle([L,...lettersLike(L,4)]);
   return {say:[[`¡Explota el globo de la ${LN[L]}!`]],cap:`Explota el globo de la ${L}`,balloons:true,opts:opts.map(x=>({v:x,html:x,lab:x})),answer:L,label:`Globo de la ${L}`,
     wrongSay:v=>`Esa es la ${LN[v]}.`}}
-function genTrazaLet(){const L=pick(LETTERS);const w=WORDS[L][0];
+function genTrazaLet(){const L=(G&&G.opts&&G.opts.letter)||pick(LETTERS);const w=WORDS[L][0];
   return {say:[[`Mira cómo se escribe la ${LN[L]}.`]],cap:`Escribe la ${L}`,trace:L,answer:'ok',label:`Escribir la ${L}`,
     after:[[`¡La ${LN[L]}!`]],afterHtml:`${w[1]} ${wordHtml(w[0],L,1)}`}}
 
@@ -786,7 +786,7 @@ function genEmociones(){const em=Object.fromEntries(EMO);
 
 /* ================= catalogue ================= */
 const AREAS=[
- {id:'num',name:'Números',ic:'🔢',c:'#ffc83d',games:['trazanum','contar','juntar','numero','masmenos','despues','globosnum']},
+ {id:'num',name:'Números',ic:'🔢',c:'#ffc83d',games:['numeros','trazanum','contar','juntar','numero','masmenos','despues','globosnum']},
  {id:'let',name:'Letras',ic:'🔤',c:'#5cc8f0',games:['abc','trazalet','trazapal','letra','empieza','queempieza','vocales','globoslet']},
  {id:'col',name:'Colores y formas',ic:'🎨',c:'#f2679e',games:['color','dequecolor','formas','series','grande','arriba','dondeesta','contrarios']},
  {id:'body',name:'Mi cuerpo',ic:'🦴',c:'#2fb35a',games:['cara','cuerpo','dedos','articulaciones','huesos','musculos','pordentro','sistemas','sentidos']},
@@ -802,6 +802,7 @@ const GAMES={
  globosnum:{name:'Globos de números',ic:'🎈',gen:genGlobosNum,say:'¡Globos de números!'},
  trazanum:{name:'Escribe números',ic:'✍️',gen:genTrazaNum,say:'Vamos a escribir números con el dedo',n:4},
  abc:{name:'Abecedario',ic:'📖',explore:true,say:'El abecedario'},
+ numeros:{name:'Los números',ic:'📖',explore:true,say:'Los números'},
  letra:{name:'¿Qué letra es?',ic:'🔤',gen:genLetra,say:'¿Qué letra es?'},
  empieza:{name:'¿Con qué letra empieza?',ic:'🐝',gen:genEmpieza,say:'¿Con qué letra empieza?'},
  queempieza:{name:'Busca el dibujo',ic:'🔎',gen:genQueEmpieza,say:'Busca el dibujo'},
@@ -969,6 +970,23 @@ function renderArea(aid){show('area');const a=AREAS.find(x=>x.id===aid);G=null;
 
 /* ================= alphabet explorer ================= */
 const ABC_COLS=['#ffd86b','#a6e4ff','#ffc4e1','#b9ef7a','#e2c8ff','#ffc29a'];
+/* ================= numbers explorer ================= */
+let numN=1;const NUM_EM=['🍎','⭐','🐟','🎈','🐞','🌸','🚗','🍓','🐥','⚽'];
+function renderNums(){show('nums');
+  app.innerHTML=`<div class="secttl"><button class="round" data-act="area" data-id="num" aria-label="Volver">←</button><span class="ic">📖</span><h1>Los números</h1>${homeBtn()}</div>
+  <div class="abc">${Array.from({length:20},(_,i)=>i+1).map(n=>`<button data-act="num" data-n="${n}" style="--c:${ABC_COLS[(n-1)%ABC_COLS.length]}">${n}</button>`).join('')}</div>`}
+function renderNum(n){show('numpage');numN=n;const col=ABC_COLS[(n-1)%ABC_COLS.length];
+  app.innerHTML=`<div class="secttl"><button class="round" data-act="nums" aria-label="Volver">←</button><h1>El número ${n}</h1>${homeBtn()}</div>
+  <div class="letterhead"><button class="round" data-act="num" data-n="${n===1?20:n-1}" aria-label="Anterior">◀</button>
+   <div class="biglet" style="--c:${col}" data-act="saynum">${n}</div>
+   <button class="round" data-act="num" data-n="${n===20?1:n+1}" aria-label="Siguiente">▶</button></div>
+  <div class="reveal" data-act="saynum" style="margin:0 0 .6rem;font-size:2.2rem;cursor:pointer">${NUM_ES[n].toUpperCase()}</div>
+  <div class="stage box">${itemsHtml(n,NUM_EM[(n-1)%NUM_EM.length])}</div>
+  <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:.8rem;margin-top:1rem">
+   ${n<=10?`<button class="btn" data-act="sayen" style="font-size:1.1rem">🇬🇧 ${NUM_EN[n].toUpperCase()}</button>`:''}
+   <button class="btn yellow" data-act="writenum" style="font-size:1.3rem;padding:.7rem 1.4rem">✍️ Escribir el ${n}</button></div>`;
+  speak(numSay(n))}
+const numSay=n=>n<=10?[[`El ${NUM_ES[n]}. En inglés,`],[NUM_EN[n],'en']]:[[`El ${NUM_ES[n]}.`]];
 function renderAbc(){show('abc');
   app.innerHTML=`<div class="secttl"><button class="round" data-act="area" data-id="let" aria-label="Volver">←</button><span class="ic">📖</span><h1>Abecedario</h1>${homeBtn()}</div>
   <div class="abc">${LETTERS.map((L,i)=>`<button data-act="letter" data-l="${L}" style="--c:${ABC_COLS[i%ABC_COLS.length]}">${L}<small>${WORDS[L][0][1]}</small></button>`).join('')}</div>`}
@@ -980,7 +998,8 @@ function renderLetter(L){show('letter');abcL=L;const i=LETTERS.indexOf(L);const 
    <div class="biglet" style="--c:${col}" data-act="sayletter">${L}</div>
    <button class="round" data-act="letter" data-l="${LETTERS[(i+1)%27]}" aria-label="Siguiente">▶</button></div>
   <div class="words">${WORDS[L].map((w,j)=>`<button class="word" data-act="word" data-j="${j}"><span class="em">${w[1]}</span><span class="wt">${wordHtml(w[0],L)}</span></button>`).join('')}</div>
-  <div class="reveal" id="reveal"></div>`;
+  <div class="reveal" id="reveal"></div>
+  <div style="display:flex;justify-content:center;margin-top:1rem"><button class="btn yellow" data-act="writeletter" data-l="${L}" style="font-size:1.3rem;padding:.7rem 1.4rem">✍️ Escribir la ${L}</button></div>`;
   speak(letterSay(L))}
 function tapWord(j,el){const L=abcL,w=WORDS[L][j];el.classList.add('on');sTap();
   $('reveal').innerHTML=wordHtml(w[0],L,1);
@@ -988,12 +1007,12 @@ function tapWord(j,el){const L=abcL,w=WORDS[L][j];el.classList.add('on');sTap();
   if([...app.querySelectorAll('.word')].every(x=>x.classList.contains('on'))&&!el.dataset.done){app.querySelectorAll('.word').forEach(x=>x.dataset.done=1);setTimeout(()=>confetti(20),900)}}
 
 /* ================= game engine ================= */
-function startRound(gids,mix,back){const pids=turns?turns.slice():[curId];
+function startRound(gids,mix,back,opts){const pids=turns?turns.slice():[curId];
   const one=GAMES[gids[0]];const n=mix?8:(one.n||5);
   // in turn mode every child gets the same number of questions: 5 each for 2 players, 4 each for 3, 3 each for 4+ (fewer for writing games)
   let per=pids.length<=2?5:pids.length===3?4:3;
   if(!mix&&gids[0]==='trazapal')per=Math.min(per,2);else if(!mix&&(gids[0]==='trazalet'||gids[0]==='trazanum'))per=Math.min(per,3);
-  G={gids,mix,n:pids.length>1?per*pids.length:n,i:0,back,res:[],by:{},stk:[],pids,introDone:false};
+  G={gids,mix,n:opts&&opts.n?opts.n*pids.length:(pids.length>1?per*pids.length:n),i:0,back,opts,res:[],by:{},stk:[],pids,introDone:false};
   pids.forEach(id=>G.by[id]=0);renderQ()}
 function weakPick(gids,pid){const p=P(pid);const w=gids.map(g=>{const s=p.stats[g];return s&&s.n>=3?1+2*(1-s.ok/s.n):1.3});
   let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<gids.length;i++){r-=w[i];if(r<=0)return gids[i]}return gids[0]}
@@ -1195,7 +1214,7 @@ async function sendSug(){const t=$('sug').value.trim(),m=$('sugmsg');if(!t){m.te
 /* two-tap confirmation (confirm() is blocked in some embedded viewers) */
 function sure(el){if(el.dataset.sure)return true;el.dataset.sure=1;el.dataset.txt=el.textContent;el.textContent='¿Seguro? Toca otra vez';
   setTimeout(()=>{if(el.isConnected){delete el.dataset.sure;el.textContent=el.dataset.txt}},4000);return false}
-function backFromGame(){const b=G&&G.back;G=null;if(!b||b==='home')renderHome();else renderArea(b)}
+function backFromGame(){const b=G&&G.back;G=null;if(!b||b==='home')renderHome();else if(b.startsWith('letter:'))renderLetter(b.slice(7));else if(b.startsWith('num:'))renderNum(+b.slice(4));else renderArea(b)}
 function act(a,el){const id=el.dataset.id;
   switch(a){
    case 'pick':editMode=false;curId=id;turns=null;save();sTap();renderHome();speak(`¡Hola, ${me().name.toLowerCase()}! ¿A qué jugamos?`);break;
@@ -1205,7 +1224,12 @@ function act(a,el){const id=el.dataset.id;
    case 'players':renderPlayers();speak('¿Quién juega?');break;
    case 'home':G=null;layer.innerHTML='';renderHome();break;
    case 'area':sTap();if(id==='let'&&screen==='abc'){renderArea(id);break}renderArea(id);speak(AREAS.find(x=>x.id===id).name);break;
-   case 'game':sTap();if(GAMES[id].explore){renderAbc();speak('El abecedario. Toca una letra.')}else startRound([id],false,GAMES[id].area);break;
+   case 'game':sTap();if(id==='numeros'){renderNums();speak('Los números. Toca un número.')}else if(GAMES[id].explore){renderAbc();speak('El abecedario. Toca una letra.')}else startRound([id],false,GAMES[id].area);break;
+   case 'nums':renderNums();break;
+   case 'num':sTap();renderNum(+el.dataset.n);break;
+   case 'saynum':speak(numSay(numN));el.style.animation='none';el.offsetWidth;el.style.animation='';break;
+   case 'sayen':speak([[cap(NUM_EN[numN])+'!','en']]);break;
+   case 'writenum':sTap();startRound(['trazanum'],false,'num:'+numN,{num:numN,n:2});break;
    case 'mixarea':startRound(AREAS.find(x=>x.id===id).games.filter(g=>!GAMES[g].explore),true,id);speak('¡Todo mezclado!');break;
    case 'mixall':startRound(Object.keys(GAMES).filter(g=>!GAMES[g].explore),true,'home');break;
    case 'album':renderAlbum();break;
@@ -1225,7 +1249,8 @@ function act(a,el){const id=el.dataset.id;
    case 'pen':if(TR){TR.color=el.dataset.c;drawGuide()}app.querySelectorAll('.colors button').forEach(b=>b.setAttribute('aria-pressed',b===el));break;
    case 'tclear':clearInk();break;
    case 'tdemo':if(TR&&!TR.demo&&!TR.done){speak('Mira.');runDemo()}break;
-   case 'again':startRound(G.gids,G.mix,G.back);break;
+   case 'again':startRound(G.gids,G.mix,G.back,G.opts);break;
+   case 'writeletter':sTap();startRound(['trazalet'],false,'letter:'+el.dataset.l,{letter:el.dataset.l,n:2});break;
    case 'back':backFromGame();break;
    case 'closestk':{const rest=layer._next||[];layer.innerHTML='';showStickers(rest);break}
    case 'parents':openLock();break;
@@ -1249,6 +1274,7 @@ function act(a,el){const id=el.dataset.id;
      layer.innerHTML='';renderPlayers();speak('¡Datos recuperados!');break}
   }}
 document.addEventListener('click',e=>{const t=e.target;
+  if(screen==='numpage'){const c=t.closest('[data-count]');if(c){c.classList.toggle('cnt');const n=app.querySelectorAll('.it.cnt').length;sTap();if(n)speak(n===numN?[[`¡${cap(NUM_ES[n])}! ¡Hay ${NUM_ES[n]}!`]]:[[NUM_ES[n]]]);if(n===numN)confetti(20);return}}
   if(screen==='game'&&G&&!t.closest('#layer')){const c=t.closest('[data-count]');if(c){countTap(c);return}
     const z=t.closest('[data-v]');if(z&&app.contains(z)){answer(z.dataset.v,z);return}}
   const a=t.closest('[data-act]');if(a)act(a.dataset.act,a)});
